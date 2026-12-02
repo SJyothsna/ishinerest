@@ -401,6 +401,49 @@ class SessionIntegrationTest {
   }
 
   @Test
+  void activityReportsDaysAndStreakInTheCallersZone() {
+    var first = sessions.create(student, null, config());
+    sessions.submit(
+      id(first),
+      student,
+      null,
+      new Submit(
+        (UUID) first.get("submissionToken"),
+        List.of(new Answer(sq(first), json.getNodeFactory().textNode("A")))
+      )
+    );
+    var insights = new InsightsController(
+      db,
+      new com.istudy.identity.CurrentStudent()
+    );
+    var now = java.time.Instant.now();
+    var utc = java.time.ZoneOffset.UTC;
+    var today = insights.activityFor(student, 7, utc, now);
+    assertEquals(true, today.get("activeToday"));
+    assertEquals(1, today.get("currentStreak"));
+    assertEquals(7, ((List<?>) today.get("days")).size());
+
+    // Not yet broken the day after; broken once a full day is missed.
+    assertEquals(
+      1,
+      insights.activityFor(student, 7, utc, now.plusSeconds(86400)).get("currentStreak")
+    );
+    assertEquals(
+      0,
+      insights.activityFor(student, 7, utc, now.plusSeconds(3 * 86400)).get("currentStreak")
+    );
+
+    db.update(
+      "update question_attempts set submitted_at=? where student_id=?",
+      java.sql.Timestamp.from(now.minusSeconds(86400)),
+      student
+    );
+    var yesterdayOnly = insights.activityFor(student, 7, utc, now);
+    assertEquals(false, yesterdayOnly.get("activeToday"));
+    assertEquals(1, yesterdayOnly.get("currentStreak"));
+  }
+
+  @Test
   void apiDoesNotTrustAnArbitraryStudentIdentifier() throws Exception {
     var session = sessions.create(student, null, config());
     mvc

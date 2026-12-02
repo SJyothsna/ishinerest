@@ -32,7 +32,13 @@ build/
 ### VS Code ###
 .vscode/
 
-# Local redesign databases and private files
+# Node
+node_modules/
+
+# Local databases and private files
+*.mv.db
+*.trace.db
+/data/*.db
 /data/istudy-redesign*
 /data/private-assets/
 

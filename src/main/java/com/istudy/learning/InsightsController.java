@@ -132,6 +132,61 @@ public class InsightsController {
     );
   }
 
+  @GetMapping("/activity")
+  public Map<String, Object> activity(
+    @RequestParam(defaultValue = "7") int days,
+    @RequestParam(defaultValue = "UTC") String zone
+  ) {
+    java.time.ZoneId zoneId;
+    try {
+      zoneId = java.time.ZoneId.of(zone);
+    } catch (java.time.DateTimeException e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown time zone");
+    }
+    if (days < 1 || days > 31) throw new ResponseStatusException(
+      HttpStatus.BAD_REQUEST, "days must be between 1 and 31"
+    );
+    return activityFor(current.id(), days, zoneId, java.time.Instant.now());
+  }
+
+  /** Days with at least one submitted attempt, bucketed in the caller's zone. The streak survives until the end of the day after the last active day. */
+  public Map<String, Object> activityFor(
+    UUID student,
+    int days,
+    java.time.ZoneId zone,
+    java.time.Instant now
+  ) {
+    var today = now.atZone(zone).toLocalDate();
+    var since = today.minusDays(366).atStartOfDay(zone).toInstant();
+    var active = new HashSet<java.time.LocalDate>();
+    for (
+      var ts : db.queryForList(
+        "select submitted_at from question_attempts where student_id=? and submitted_at>=?",
+        java.time.OffsetDateTime.class,
+        student,
+        java.sql.Timestamp.from(since)
+      )
+    ) active.add(ts.atZoneSameInstant(zone).toLocalDate());
+    var cursor = active.contains(today) ? today : today.minusDays(1);
+    int streak = 0;
+    while (active.contains(cursor)) {
+      streak++;
+      cursor = cursor.minusDays(1);
+    }
+    var window = new ArrayList<Map<String, Object>>();
+    for (int i = days - 1; i >= 0; i--) {
+      var d = today.minusDays(i);
+      window.add(Map.of("date", d.toString(), "active", active.contains(d)));
+    }
+    var result = new LinkedHashMap<String, Object>();
+    result.put("zone", zone.getId());
+    result.put("today", today.toString());
+    result.put("activeToday", active.contains(today));
+    result.put("currentStreak", streak);
+    result.put("days", window);
+    return result;
+  }
+
   @GetMapping("/resumable-sessions")
   public Map<String, Object> resume() {
     return Map.of(
