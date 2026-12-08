@@ -1,0 +1,17 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = YOUR_OFFERING_ID
+@chapterId = YOUR_CHAPTER_ID
+@sectionId = YOUR_SECTION_ID
+
+# Source: CatalogueController, QuestionInventoryController.
+# Subtopics are "sections" in the API. Replaces the old /sections endpoints.
+
+### Get all subtopics (sections) for a chapter (public)
+GET {{baseUrl}}/api/v1/catalogue/chapters/{{chapterId}}/sections
+Accept: application/json
+
+### Admin: question inventory for a subtopic (requires content admin)
+GET {{baseUrl}}/api/v1/content/inventory?offeringId={{offeringId}}&chapterId={{chapterId}}&sectionId={{sectionId}}
+Accept: application/json
+Authorization: Bearer {{token}}

@@ -57,7 +57,7 @@ public class QuestionBankValidator {
       "select track_code from subject_offerings where offering_id=?",
       String.class, offering
     );
-    boolean levelled = Set.of("ORDINARY", "HIGHER").contains(track);
+    boolean levelled = Set.of("FOUNDATION", "ORDINARY", "HIGHER").contains(track);
     var publishedObjectives = planned ? publishedObjectives(offering) : Map.<String, Map<String, Objective>>of();
     var coverage = new ArrayList<Map<String, Object>>();
     String sourceType = manifest.path("sourceType").asText("TEXTBOOK");
@@ -169,11 +169,11 @@ public class QuestionBankValidator {
           ) errors.add(prefix + ": sourcePage must be a positive page number.");
           if (
             q.has("examLevel") &&
-            !Set.of("COMMON", "ORDINARY", "HIGHER").contains(
+            !Set.of("COMMON", "FOUNDATION", "ORDINARY", "HIGHER").contains(
               q.path("examLevel").asText()
             )
           ) errors.add(
-            prefix + ": examLevel must be COMMON, ORDINARY or HIGHER."
+            prefix + ": examLevel must be COMMON, FOUNDATION, ORDINARY or HIGHER."
           );
           String examLevel = q.path("examLevel").asText("COMMON");
           if (levelled && !examLevel.equals("COMMON") && !examLevel.equals(track)) errors.add(

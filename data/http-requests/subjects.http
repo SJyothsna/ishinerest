@@ -1,0 +1,53 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = YOUR_OFFERING_ID
+@chapterId = YOUR_CHAPTER_ID
+
+# Source: EnrolmentController, InsightsController, ArchivedCourseHistoryController.
+# The old /subjects CRUD endpoints no longer exist: subjects are chosen through
+# course offerings (see classes.http).
+
+### Get my enrolled subjects
+GET {{baseUrl}}/api/v1/students/me/subjects
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Enrol in subjects (replaces the list; body is an array of offering IDs, one level per subject)
+PUT {{baseUrl}}/api/v1/students/me/subjects
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+[
+  "{{offeringId}}"
+]
+
+### Get my progress for an offering (chapterId optional)
+GET {{baseUrl}}/api/v1/students/me/progress?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get my learning profile
+GET {{baseUrl}}/api/v1/students/me/learning-profile?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get my recommendations (offeringId and chapterId optional)
+GET {{baseUrl}}/api/v1/students/me/recommendations?offeringId={{offeringId}}&chapterId={{chapterId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get my recent activity
+GET {{baseUrl}}/api/v1/students/me/activity?days=7&zone=UTC
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get my resumable practice sessions
+GET {{baseUrl}}/api/v1/students/me/resumable-sessions
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get sessions from archived courses
+GET {{baseUrl}}/api/v1/students/me/archived-sessions
+Accept: application/json
+Authorization: Bearer {{token}}

@@ -231,7 +231,7 @@ public class QuestionBankController {
     admin();
     return db.queryForList(
       """
-      select o.section_id as "sectionId",o.code,o.title,o.required
+      select o.objective_id as "objectiveId",o.section_id as "sectionId",o.code,o.title,o.required
       from learning_objectives o
       join sections s on s.section_id=o.section_id
       join chapters c on c.chapter_id=s.chapter_id
@@ -274,7 +274,7 @@ public class QuestionBankController {
       HttpStatus.BAD_REQUEST,
       "Choose a published subject offering"
     );
-    boolean levelled = Set.of("ORDINARY", "HIGHER").contains(tracks.get(0));
+    boolean levelled = Set.of("FOUNDATION", "ORDINARY", "HIGHER").contains(tracks.get(0));
     UUID sourceOffering = db.queryForObject(
       "select bank_offering_id from content_documents where document_id=?",
       UUID.class, bank.documentId()

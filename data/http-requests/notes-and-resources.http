@@ -1,0 +1,101 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = YOUR_OFFERING_ID
+@chapterId = YOUR_CHAPTER_ID
+@sectionId = YOUR_SECTION_ID
+@noteId = YOUR_NOTE_ID
+@assetId = YOUR_ASSET_ID
+@paperId = YOUR_PAPER_ID
+@paperQuestionId = YOUR_PAPER_QUESTION_ID
+
+# Source: NotesController, AssetController, ResourceController.
+
+### Get notes for a course (chapterId optional)
+GET {{baseUrl}}/api/v1/notes?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Create a note (color #RRGGBB optional; title max 300 chars)
+POST {{baseUrl}}/api/v1/notes
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "offeringId": "{{offeringId}}",
+  "chapterId": "{{chapterId}}",
+  "sectionId": "{{sectionId}}",
+  "title": "Linear equations",
+  "content": "Isolate x on one side.",
+  "color": "#FFF9C4",
+  "attachmentIds": []
+}
+
+### Update a note
+PUT {{baseUrl}}/api/v1/notes/{{noteId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "offeringId": "{{offeringId}}",
+  "chapterId": "{{chapterId}}",
+  "sectionId": "{{sectionId}}",
+  "title": "Linear equations - updated",
+  "content": "Isolate x on one side.",
+  "color": "#FFF9C4",
+  "attachmentIds": []
+}
+
+### Get note attachments
+GET {{baseUrl}}/api/v1/notes/{{noteId}}/attachments
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Delete a note (disabled; uncomment only for a disposable test note)
+# DELETE {{baseUrl}}/api/v1/notes/{{noteId}}
+# Authorization: Bearer {{token}}
+
+### Upload an image (PNG or JPEG, up to 10 MB)
+POST {{baseUrl}}/api/v1/assets
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----istudy
+
+------istudy
+Content-Disposition: form-data; name="file"; filename="image.png"
+Content-Type: image/png
+
+< ./image.png
+------istudy--
+
+### Get asset content
+GET {{baseUrl}}/api/v1/assets/{{assetId}}/content
+Authorization: Bearer {{token}}
+
+### Get past papers (year optional)
+GET {{baseUrl}}/api/v1/past-papers?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get a past paper marking scheme
+GET {{baseUrl}}/api/v1/past-papers/{{paperId}}/marking-scheme
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get assets for a past paper question
+GET {{baseUrl}}/api/v1/past-questions/{{paperQuestionId}}/assets
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Send feedback (public)
+POST {{baseUrl}}/api/v1/feedback
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Test User",
+  "email": "user@example.com",
+  "type": "SUGGESTION",
+  "subject": "Feedback subject",
+  "message": "Feedback message."
+}

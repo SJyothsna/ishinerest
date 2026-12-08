@@ -59,7 +59,9 @@ public class SecurityConfig {
             "/api/v1/auth/password-reset",
             "/api/v1/auth/password-reset/**",
             "/api/v1/auth/email-verification/complete",
-            "/actuator/health"
+            "/actuator/health",
+            "/admin",
+            "/admin/**"
           )
           .permitAll()
           .anyRequest()

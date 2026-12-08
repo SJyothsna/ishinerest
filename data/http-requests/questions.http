@@ -1,0 +1,154 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = YOUR_OFFERING_ID
+@questionId = YOUR_QUESTION_ID
+@importId = YOUR_IMPORT_ID
+@documentId = YOUR_DOCUMENT_ID
+@sessionQuestionId = YOUR_SESSION_QUESTION_ID
+
+# Source: QuestionInventoryController, QuestionBankController, PreparationController,
+# ResourceController. Questions are no longer a CRUD resource: they are published through
+# question banks and corrected as revisions. Admin requests need content_admin = true.
+
+### Admin: list questions in an offering (filters: chapterId, sectionId, objectiveId, set=1|2,
+### difficulty=FOUNDATION|INTERMEDIATE|ADVANCED, query, unmapped, page)
+GET {{baseUrl}}/api/v1/content/inventory/questions?offeringId={{offeringId}}&page=0
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: get a question with placements, sources and revisions
+GET {{baseUrl}}/api/v1/content/inventory/questions/{{questionId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: get a previous revision
+GET {{baseUrl}}/api/v1/content/inventory/questions/{{questionId}}/revisions/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: correct a question (creates a new revision; note max 300 chars)
+PUT {{baseUrl}}/api/v1/content/inventory/questions/{{questionId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "expectedRevision": 1,
+  "reviewConfirmed": true,
+  "note": "Corrected the explanation.",
+  "content": {
+    "explanation": "2 x 5 = 10"
+  }
+}
+
+### Admin: list unreviewed question issue reports
+GET {{baseUrl}}/api/v1/content/question-issues
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: mark an issue report as reviewed (reason must match the report)
+PUT {{baseUrl}}/api/v1/content/question-issues/{{sessionQuestionId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "reason": "INCORRECT_ANSWER",
+  "reviewed": true
+}
+
+### Admin: list question sources (textbooks and original JSON)
+GET {{baseUrl}}/api/v1/content/question-sources
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: upload a question source (kind: TEXTBOOK = PDF up to 50 MB, ORIGINAL = JSON up to 5 MB)
+POST {{baseUrl}}/api/v1/content/question-sources
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----istudy
+
+------istudy
+Content-Disposition: form-data; name="title"
+
+Sample textbook
+------istudy
+Content-Disposition: form-data; name="licenceConfirmed"
+
+true
+------istudy
+Content-Disposition: form-data; name="kind"
+
+TEXTBOOK
+------istudy
+Content-Disposition: form-data; name="file"; filename="textbook.pdf"
+Content-Type: application/pdf
+
+< ./textbook.pdf
+------istudy--
+
+### Admin: validate a question bank manifest
+POST {{baseUrl}}/api/v1/content/question-banks/validate
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "offeringId": "{{offeringId}}",
+  "documentId": "{{documentId}}",
+  "manifest": {
+    "sourceType": "TEXTBOOK",
+    "formatVersion": "2.0",
+    "questionSet": 1,
+    "chapters": []
+  }
+}
+
+### Admin: upload a question bank for review (same body as validate)
+POST {{baseUrl}}/api/v1/content/question-banks
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "offeringId": "{{offeringId}}",
+  "documentId": "{{documentId}}",
+  "manifest": {
+    "sourceType": "TEXTBOOK",
+    "formatVersion": "2.0",
+    "questionSet": 1,
+    "chapters": []
+  }
+}
+
+### Admin: list question banks
+GET {{baseUrl}}/api/v1/content/question-banks
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: get a question bank with validation
+GET {{baseUrl}}/api/v1/content/question-banks/{{importId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: publish a reviewed question bank
+POST {{baseUrl}}/api/v1/content/question-banks/{{importId}}/publish
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "reviewConfirmed": true
+}
+
+### Admin: list question preparation jobs
+GET {{baseUrl}}/api/v1/content/jobs
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Flag a question for later review
+PUT {{baseUrl}}/api/v1/questions/{{questionId}}/flag?offeringId={{offeringId}}
+Authorization: Bearer {{token}}
+
+### Remove a question flag
+DELETE {{baseUrl}}/api/v1/questions/{{questionId}}/flag?offeringId={{offeringId}}
+Authorization: Bearer {{token}}

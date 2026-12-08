@@ -1,0 +1,171 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = YOUR_OFFERING_ID
+@chapterId = YOUR_CHAPTER_ID
+@sessionId = YOUR_SESSION_ID
+@sessionQuestionId = YOUR_SESSION_QUESTION_ID
+@assetId = YOUR_ASSET_ID
+
+# Source: SessionController (/api/v1/practice-sessions, signed-in students) and
+# GuestController (/api/v1/guest-practice/sessions, public, cookie "istudy_guest").
+# Values: kind = PRACTICE | TEST | INITIAL_ASSESSMENT | SAMPLE (SAMPLE is guest-only)
+#         mode = QUICK | FLAGGED | MISTAKES | PERSONALIZED
+#         scope = SUBJECT_ALL | SUBJECT_STARTED | CHAPTER_ALL | SELECTED_SECTIONS
+#         difficulty = ALL | FOUNDATION | INTERMEDIATE | ADVANCED
+# Use the session ID and sessionQuestionId values from the create/read responses.
+
+### Create a practice session
+POST {{baseUrl}}/api/v1/practice-sessions
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "offeringId": "{{offeringId}}",
+  "chapterId": "{{chapterId}}",
+  "sectionIds": [],
+  "kind": "PRACTICE",
+  "mode": "QUICK",
+  "scope": "CHAPTER_ALL",
+  "difficulty": "ALL",
+  "questionCount": 10,
+  "timerSeconds": null
+}
+
+### Get a session
+GET {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Save answer drafts
+PUT {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}/drafts
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "answers": [
+    {
+      "sessionQuestionId": "{{sessionQuestionId}}",
+      "response": "B"
+    }
+  ]
+}
+
+### Check one answer (practice sessions)
+POST {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}/check
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "sessionQuestionId": "{{sessionQuestionId}}",
+  "response": "B"
+}
+
+### Flag a question for review
+PUT {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}/questions/{{sessionQuestionId}}/flag
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "flagged": true
+}
+
+### Report a question issue (INCORRECT_ANSWER | UNCLEAR_WORDING | MISSING_INFORMATION)
+POST {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}/questions/{{sessionQuestionId}}/issues
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "reason": "UNCLEAR_WORDING"
+}
+
+### Submit a session
+POST {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}/submit
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "submissionToken": "00000000-0000-0000-0000-000000000001",
+  "answers": [
+    {
+      "sessionQuestionId": "{{sessionQuestionId}}",
+      "response": "B"
+    }
+  ]
+}
+
+### Get a question image used in a session
+GET {{baseUrl}}/api/v1/practice-sessions/{{sessionId}}/assets/{{assetId}}
+Authorization: Bearer {{token}}
+
+###
+### Guest sample sessions (no bearer token; send the istudy_guest cookie set by the first call)
+###
+
+### Guest: create a sample session (chapterId optional)
+POST {{baseUrl}}/api/v1/guest-practice/sessions
+Content-Type: application/json
+Accept: application/json
+
+{
+  "offeringId": "{{offeringId}}",
+  "chapterId": "{{chapterId}}"
+}
+
+### Guest: get a sample session
+GET {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}
+Accept: application/json
+
+### Guest: save answer drafts
+PUT {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}/drafts
+Content-Type: application/json
+
+{
+  "answers": [
+    {
+      "sessionQuestionId": "{{sessionQuestionId}}",
+      "response": "B"
+    }
+  ]
+}
+
+### Guest: flag a question
+PUT {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}/questions/{{sessionQuestionId}}/flag
+Content-Type: application/json
+
+{
+  "flagged": true
+}
+
+### Guest: report a question issue
+POST {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}/questions/{{sessionQuestionId}}/issues
+Content-Type: application/json
+
+{
+  "reason": "UNCLEAR_WORDING"
+}
+
+### Guest: submit a sample session
+POST {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}/submit
+Content-Type: application/json
+Accept: application/json
+
+{
+  "submissionToken": "00000000-0000-0000-0000-000000000002",
+  "answers": [
+    {
+      "sessionQuestionId": "{{sessionQuestionId}}",
+      "response": "B"
+    }
+  ]
+}
+
+### Guest: get a question image used in a sample session
+GET {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}/assets/{{assetId}}
+
+### Claim a submitted guest sample after signing in (needs bearer token and guest cookie)
+POST {{baseUrl}}/api/v1/guest-practice/sessions/{{sessionId}}/claim
+Accept: application/json
+Authorization: Bearer {{token}}

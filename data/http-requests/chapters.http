@@ -1,0 +1,35 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = a2ddba41-386d-4047-af7a-4c3be4673bc2
+@chapterId = YOUR_CHAPTER_ID
+
+# Source: CatalogueController, ResourceController, NotesController.
+
+### Get all chapters for a course (public)
+GET {{baseUrl}}/api/v1/catalogue/offerings/{{offeringId}}/chapters
+Accept: application/json
+
+### Get past paper questions for a chapter
+GET {{baseUrl}}/api/v1/past-questions?chapterId={{chapterId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get past paper question occurrences for a chapter
+GET {{baseUrl}}/api/v1/chapter-past-questions?chapterId={{chapterId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get videos for a chapter
+GET {{baseUrl}}/api/v1/videos?offeringId={{offeringId}}&chapterId={{chapterId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get notes for a chapter
+GET {{baseUrl}}/api/v1/notes?offeringId={{offeringId}}&chapterId={{chapterId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get student progress for a chapter
+GET {{baseUrl}}/api/v1/students/me/progress?offeringId={{offeringId}}&chapterId={{chapterId}}
+Accept: application/json
+Authorization: Bearer {{token}}

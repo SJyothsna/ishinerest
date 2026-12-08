@@ -1,0 +1,120 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = a2ddba41-386d-4047-af7a-4c3be4673bc2
+
+# Source: CatalogueController (/api/v1/catalogue/**, public), PracticeOptionsController,
+# SubjectOverviewController. A "class" is a course offering: subject + level + curriculum + track.
+
+### Get all course offerings
+GET {{baseUrl}}/api/v1/catalogue/offerings
+Accept: application/json
+
+### Get course preview
+GET {{baseUrl}}/api/v1/catalogue/offerings/{{offeringId}}/preview
+Accept: application/json
+
+### Get sample options
+GET {{baseUrl}}/api/v1/catalogue/offerings/{{offeringId}}/sample-options
+Accept: application/json
+
+### Get practice options for an offering (chapterId optional)
+GET {{baseUrl}}/api/v1/practice-options?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Get subject overview with per-chapter coverage
+GET {{baseUrl}}/api/v1/subjects/{{offeringId}}/overview
+Accept: application/json
+Authorization: Bearer {{token}}
+
+# --- Content admin: create a new subject (CatalogueAdminController, /api/v1/content/catalogue/**) ---
+
+### List all courses in every status (admin)
+GET {{baseUrl}}/api/v1/content/catalogue/offerings
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Set up a whole new subject: reference data, DRAFT course and optional structure (admin)
+POST {{baseUrl}}/api/v1/content/catalogue/courses
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "subject": { "code": "PHYSICS", "name": "Physics" },
+  "curriculum": { "code": "IB", "name": "International Baccalaureate", "countryCode": "INT" },
+  "level": { "code": "YEAR-10", "name": "Year 10", "sortOrder": 10 },
+  "trackCode": "FOUNDATION",
+  "syllabusVersion": "2025",
+  "chapters": [
+    {
+      "code": "CH-01", "title": "Motion",
+      "topics": [
+        { "code": "SEC-01", "title": "Speed and velocity",
+          "objectives": [ { "code": "OBJ-01", "title": "Calculate average speed", "required": true } ] }
+      ]
+    }
+  ]
+}
+
+### Bulk add or update chapters, subtopics and objectives of a course (admin)
+POST {{baseUrl}}/api/v1/content/catalogue/offerings/{{offeringId}}/structure
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "chapters": [
+    { "code": "CH-02", "title": "Forces",
+      "topics": [ { "code": "SEC-01", "title": "Newton's laws", "objectives": [] } ] }
+  ]
+}
+
+### Publish a course so students and question banks can use it (admin)
+PUT {{baseUrl}}/api/v1/content/catalogue/offerings/{{offeringId}}/status
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "status": "PUBLISHED" }
+
+### Add a single chapter (admin)
+POST {{baseUrl}}/api/v1/content/catalogue/offerings/{{offeringId}}/chapters
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "code": "CH-03", "title": "Energy", "description": "", "sortOrder": 3 }
+
+### Edit a chapter title, description or order; the code cannot change (admin)
+PUT {{baseUrl}}/api/v1/content/catalogue/chapters/CHAPTER_ID
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "title": "Energy and work", "description": "", "sortOrder": 3 }
+
+### Delete a chapter with its subtopics and objectives; hidden instead (retired: true) if questions or learner activity use them (admin)
+DELETE {{baseUrl}}/api/v1/content/catalogue/chapters/CHAPTER_ID
+Authorization: Bearer {{token}}
+
+### Edit or delete a subtopic (admin)
+PUT {{baseUrl}}/api/v1/content/catalogue/sections/SECTION_ID
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "title": "Newton's first law", "sortOrder": 1 }
+
+### Edit an objective; delete uses DELETE on the same path (admin)
+PUT {{baseUrl}}/api/v1/content/catalogue/objectives/OBJECTIVE_ID
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "title": "State Newton's first law", "required": true }
+
+### What a permanent erase of a chapter would remove or detach (admin)
+GET {{baseUrl}}/api/v1/content/catalogue/chapters/CHAPTER_ID/usage
+Authorization: Bearer {{token}}
+
+### Permanently erase a chapter: confirm must equal the chapter code. Question records and learner answers are kept but detached (admin)
+DELETE {{baseUrl}}/api/v1/content/catalogue/chapters/CHAPTER_ID?permanent=true&confirm=CH-03
+Authorization: Bearer {{token}}
+
+### Permanently erase a subtopic: confirm must equal the subtopic code (admin)
+DELETE {{baseUrl}}/api/v1/content/catalogue/sections/SECTION_ID?permanent=true&confirm=SEC-01
+Authorization: Bearer {{token}}

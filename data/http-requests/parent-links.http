@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = YOUR_OFFERING_ID
+@parentId = YOUR_PARENT_USER_ID
+@studentId = YOUR_STUDENT_USER_ID
+
+# Source: ParentLinksController (/api/v1/parent-links).
+
+### List my parent/student links
+GET {{baseUrl}}/api/v1/parent-links
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Parent: request a connection to a student
+POST {{baseUrl}}/api/v1/parent-links
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "studentEmail": "student@example.com"
+}
+
+### Student: approve a parent's request
+PUT {{baseUrl}}/api/v1/parent-links/{{parentId}}/approval
+Authorization: Bearer {{token}}
+
+### Parent: list a verified student's subjects
+GET {{baseUrl}}/api/v1/parent-links/students/{{studentId}}/subjects
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Parent: get a verified student's progress
+GET {{baseUrl}}/api/v1/parent-links/students/{{studentId}}/progress?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Revoke a connection (disabled; uncomment only for disposable test data)
+# DELETE {{baseUrl}}/api/v1/parent-links/{{parentId}}/{{studentId}}
+# Authorization: Bearer {{token}}

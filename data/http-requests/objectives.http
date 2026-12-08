@@ -1,0 +1,33 @@
+@baseUrl = http://localhost:8080
+@token = YOUR_TOKEN
+@offeringId = a2ddba41-386d-4047-af7a-4c3be4673bc2
+@chapterId = YOUR_CHAPTER_ID
+@sectionId = YOUR_SECTION_ID
+@objectiveId = YOUR_OBJECTIVE_ID
+@placementId = YOUR_PLACEMENT_ID
+
+# Source: QuestionBankController, QuestionInventoryController.
+# Admin requests require an account with content_admin = true.
+
+### Get learning objectives for a course (admin)
+GET {{baseUrl}}/api/v1/content/question-bank-objectives?offeringId={{offeringId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: question inventory for an objective
+GET {{baseUrl}}/api/v1/content/inventory?offeringId={{offeringId}}&chapterId={{chapterId}}&sectionId={{sectionId}}&objectiveId={{objectiveId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Admin: map a question placement to an objective (set objectiveId to null to unmap)
+PUT {{baseUrl}}/api/v1/content/inventory/placements/{{placementId}}/objective
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "expectedObjectiveId": null,
+  "expectedFamilyCode": null,
+  "objectiveId": "{{objectiveId}}",
+  "familyCode": "FAMILY-1"
+}

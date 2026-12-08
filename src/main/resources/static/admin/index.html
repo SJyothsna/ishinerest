@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iStudy Admin</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #1f2328; background: #f4f6f9; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+
+/* Login */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 28px; width: 360px; }
+.login h1 { font-size: 1.1rem; margin: 0 0 4px; }
+.login p { color: #718096; font-size: .8rem; margin: 0 0 16px; }
+
+/* Layout */
+.layout { display: flex; min-height: 100vh; }
+.sidebar { width: 220px; min-width: 220px; background: #fff; border-right: 1px solid #e2e8f0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+.sidebar-header { padding: 18px 18px 12px; border-bottom: 1px solid #e2e8f0; }
+.sidebar-header h1 { font-size: 1rem; margin: 0; }
+.sidebar-header p { font-size: .72rem; color: #718096; margin: 2px 0 0; word-break: break-all; }
+.nav-label { padding: 14px 18px 4px; font-size: .68rem; font-weight: 700; color: #a0aec0; text-transform: uppercase; letter-spacing: .08em; }
+.nav-item { display: block; width: 100%; text-align: left; padding: 8px 18px; border: 0; border-left: 3px solid transparent; background: none; cursor: pointer; font-size: .84rem; color: #4a5568; font-weight: 500; }
+.nav-item:hover { background: #f7fafc; }
+.nav-item.on { background: #ebf8ff; color: #2b6cb0; border-left-color: #3b82d4; font-weight: 700; }
+.sidebar .spacer { flex: 1; }
+.sidebar .signout { margin: 14px 18px; }
+.main { flex: 1; min-width: 0; }
+.main-header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 16px 28px; }
+.main-header h2 { font-size: 1.1rem; margin: 0; }
+.main-header p { font-size: .8rem; color: #718096; margin: 2px 0 6px; }
+.caps { display: flex; gap: 6px; flex-wrap: wrap; }
+.content-area { padding: 22px 28px 48px; }
+
+/* Controls */
+.btn { padding: 7px 16px; border: 1px solid #cbd5e0; border-radius: 6px; background: #fff; color: #2d3748; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.btn:hover { background: #f7fafc; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: #3b82d4; border-color: #3b82d4; color: #fff; }
+.btn.danger { background: #e53e3e; border-color: #e53e3e; color: #fff; }
+.btn.success { background: #38a169; border-color: #38a169; color: #fff; }
+.btn.sm { padding: 3px 10px; font-size: .75rem; }
+input, select, textarea { width: 100%; padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; color: #2d3748; font-size: .84rem; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #3b82d4; }
+input[type=checkbox] { width: auto; }
+textarea { resize: vertical; min-height: 70px; }
+label { display: block; font-size: .72rem; font-weight: 700; color: #4a5568; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+label.inline { display: flex; gap: 6px; align-items: center; text-transform: none; font-weight: 500; font-size: .84rem; letter-spacing: 0; }
+
+/* Filters / forms */
+.filter-bar { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.filter-bar .ff { min-width: 170px; flex: 1 1 170px; max-width: 280px; }
+.filter-bar .ff.buttons { display: flex; gap: 6px; flex: 0 0 auto; min-width: 0; }
+.form-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 18px; }
+.form-card h3, .modal h4 { font-size: .9rem; margin: 0 0 12px; }
+.fg { margin-bottom: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.intro { color: #4a5568; font-size: .82rem; margin: 0 0 12px; }
+.hint { color: #718096; font-size: .75rem; margin-top: 3px; }
+
+/* Sub tabs */
+.subtabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+.subtabs button { padding: 7px 16px; font-size: .8rem; font-weight: 600; color: #718096; cursor: pointer; border: 0; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subtabs button.on { color: #2b6cb0; border-bottom-color: #3b82d4; }
+
+/* Table */
+.table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+th { background: #f7fafc; color: #4a5568; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+td { padding: 8px 12px; border-bottom: 1px solid #f0f4f8; vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #f7fafc; }
+td .row-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+code, .mono { font-family: Consolas, "SFMono-Regular", monospace; font-size: .75rem; background: #edf2f7; color: #4a5568; padding: 1px 6px; border-radius: 4px; }
+pre { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; font-size: .75rem; overflow: auto; max-height: 360px; margin: 6px 0; }
+.count { color: #718096; font-size: .78rem; margin-bottom: 6px; }
+.pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: .8rem; color: #4a5568; }
+.empty { text-align: center; padding: 30px 16px; color: #a0aec0; background: #fff; border: 1px dashed #e2e8f0; border-radius: 8px; }
+
+/* Badges / alerts / cards */
+.badge { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: .68rem; font-weight: 700; border: 1px solid #cbd5e0; background: #edf2f7; color: #4a5568; }
+.badge.ok { background: #f0fff4; border-color: #9ae6b4; color: #276749; }
+.badge.warn { background: #fffaf0; border-color: #fbd38d; color: #7b341e; }
+.badge.info { background: #ebf8ff; border-color: #bee3f8; color: #2b6cb0; }
+.alert { padding: 9px 14px; border-radius: 6px; font-size: .82rem; font-weight: 600; margin-bottom: 12px; }
+.alert.err { background: #fff5f5; color: #9b2c2c; border: 1px solid #fed7d7; }
+.alert.ok { background: #f0fff4; color: #276749; border: 1px solid #c6f6d5; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+.card b { display: block; font-size: 1.2rem; }
+.card span { font-size: .72rem; color: #718096; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Modal + toast */
+.backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 50; }
+.modal { background: #fff; border-radius: 8px; width: 100%; max-width: 860px; padding: 20px 24px 24px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-head h3 { margin: 0; font-size: 1rem; }
+.modal section { border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 16px; }
+#toast { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 80; max-width: 420px; }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .grid2 { grid-template-columns: 1fr; }
+  .content-area { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div id="login" class="login-wrap" hidden>
+  <form class="login" id="loginForm">
+    <h1>iStudy Admin</h1>
+    <p>Sign in with a content administrator account.</p>
+    <div id="loginError"></div>
+    <div class="fg"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
+    <div class="fg"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn primary" type="submit" style="width:100%">Sign in</button>
+  </form>
+</div>
+
+<div id="app" class="layout" hidden>
+  <nav class="sidebar">
+    <div class="sidebar-header"><h1>iStudy Admin</h1><p id="who"></p></div>
+    <div id="nav"></div>
+    <div class="spacer"></div>
+    <button class="btn signout" id="signOut">Sign out</button>
+  </nav>
+  <div class="main">
+    <div class="main-header">
+      <h2 id="title"></h2>
+      <p id="desc"></p>
+      <div class="caps" id="caps"></div>
+    </div>
+    <div class="content-area" id="panel"></div>
+  </div>
+</div>
+
+<div id="modal" class="backdrop" hidden>
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle"></h3><button class="btn sm" id="modalClose">Close</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="/admin/api-explorer.js"></script>
+<script src="/admin/catalogue-admin.js"></script>
+<script src="/admin/app.js"></script>
+</body>
+</html>
