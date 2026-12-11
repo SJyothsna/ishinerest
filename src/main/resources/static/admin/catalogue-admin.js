@@ -261,39 +261,86 @@ const addInput = (name, label, attrs = '') => `<div class="fg"><label>${label}</
  * "Several at once" for the add forms. The JSON is the body of the structure endpoint, with the parent course, chapter and
  * subtopic filled in from what is selected. `check` makes sure the JSON stays under the selected parent.
  */
-const SAMPLE_OBJECTIVES = [
-  { code: 'O1', title: 'Calculate average speed', required: true },
-  { code: 'O2', title: 'Read distance-time graphs', required: false }
-];
 const BULK = {
   chapters: {
     sample: () => ({
       chapters: [
-        { code: 'CH1', title: 'Motion', description: 'Optional text', sortOrder: 1, topics: [{ code: 'T1', title: 'Speed and velocity', objectives: SAMPLE_OBJECTIVES }] },
-        { code: 'CH2', title: 'Forces' }
+        {
+          code: 'MATH-CH1', title: 'Algebra', description: 'Expressions, equations and inequalities', sortOrder: 1,
+          topics: [
+            {
+              code: 'MATH-CH1-T1', title: 'Linear equations', sortOrder: 1,
+              objectives: [
+                { code: 'MATH-CH1-T1-O1', title: 'Solve one-step and two-step linear equations', required: true },
+                { code: 'MATH-CH1-T1-O2', title: 'Solve equations with brackets and fractions', required: true },
+                { code: 'MATH-CH1-T1-O3', title: 'Form an equation from a word problem', required: false }
+              ]
+            },
+            {
+              code: 'MATH-CH1-T2', title: 'Simultaneous equations', sortOrder: 2,
+              objectives: [
+                { code: 'MATH-CH1-T2-O1', title: 'Solve two linear equations by elimination', required: true },
+                { code: 'MATH-CH1-T2-O2', title: 'Solve two linear equations by substitution', required: true }
+              ]
+            }
+          ]
+        },
+        {
+          code: 'MATH-CH2', title: 'Geometry', description: 'Angles, triangles and circles', sortOrder: 2,
+          topics: [
+            {
+              code: 'MATH-CH2-T1', title: 'Angles and triangles', sortOrder: 1,
+              objectives: [
+                { code: 'MATH-CH2-T1-O1', title: 'Calculate unknown angles in a triangle', required: true },
+                { code: 'MATH-CH2-T1-O2', title: 'Apply the exterior angle theorem', required: false }
+              ]
+            }
+          ]
+        }
       ]
     }),
     check: () => {}
   },
   sections: {
-    sample: ({ chapter }) => ({
-      chapters: [{
-        code: chapter?.code ?? 'CH1', title: chapter?.title ?? 'Motion',
-        topics: [{ code: 'T1', title: 'Speed and velocity', objectives: SAMPLE_OBJECTIVES }, { code: 'T2', title: 'Acceleration' }]
-      }]
-    }),
+    sample: ({ chapter }) => {
+      const c = chapter?.code ?? 'MATH-CH1';
+      return {
+        chapters: [{
+          code: c, title: chapter?.title ?? 'Algebra',
+          topics: [
+            {
+              code: `${c}-T3`, title: 'Quadratic equations', sortOrder: 3,
+              objectives: [
+                { code: `${c}-T3-O1`, title: 'Solve quadratic equations by factorising', required: true },
+                { code: `${c}-T3-O2`, title: 'Solve quadratic equations using the formula', required: false }
+              ]
+            },
+            { code: `${c}-T4`, title: 'Inequalities', sortOrder: 4 }
+          ]
+        }]
+      };
+    },
     check: (chapters, { chapter }) => {
       if (chapters.length !== 1 || chapters[0].code !== chapter.code)
         throw new Error(`These subtopics are added to chapter ${chapter.code} only. Keep "code": "${chapter.code}" and list them under "topics".`);
     }
   },
   objectives: {
-    sample: ({ chapter, section }) => ({
-      chapters: [{
-        code: chapter?.code ?? 'CH1', title: chapter?.title ?? 'Motion',
-        topics: [{ code: section?.code ?? 'T1', title: section?.title ?? 'Speed and velocity', objectives: SAMPLE_OBJECTIVES }]
-      }]
-    }),
+    sample: ({ chapter, section }) => {
+      const t = section?.code ?? 'MATH-CH1-T1';
+      return {
+        chapters: [{
+          code: chapter?.code ?? 'MATH-CH1', title: chapter?.title ?? 'Algebra',
+          topics: [{
+            code: t, title: section?.title ?? 'Linear equations',
+            objectives: [
+              { code: `${t}-O4`, title: 'Rearrange a formula to change its subject', required: true },
+              { code: `${t}-O5`, title: 'Check a solution by substitution', required: false }
+            ]
+          }]
+        }]
+      };
+    },
     check: (chapters, { chapter, section }) => {
       const topics = chapters.length === 1 ? chapters[0].topics || [] : [];
       if (chapters.length !== 1 || chapters[0].code !== chapter.code || topics.length !== 1 || topics[0].code !== section.code)
@@ -521,10 +568,18 @@ function referenceData(p) {
     sp.innerHTML = `<div class="form-card"><h3>Add ${one}</h3>
       <div class="grid2">${fields.map(([n, label, ph]) => addInput(n, label, `placeholder="${ph}"${n === 'sortOrder' ? ' type="number" min="0"' : ''}`)).join('')}</div>
       <div class="actions"><button class="btn primary" data-add>Add ${one}</button></div></div><div data-list></div>`;
-    const load = async () => {
-      const rows = pick(await api('GET', `${CAT}/options`));
-      $('[data-list]', sp).innerHTML = rows.length ? table(cols, rows) : empty(`No ${title.toLowerCase()} yet.`);
+    let raw = false, rows = [];
+    const draw = () => {
+      $('[data-list]', sp).innerHTML = rows.length
+        ? `<div class="count">${rows.length} record(s) ${btn('json', raw ? 'View table' : 'View JSON')}</div>${
+          raw ? `<pre style="max-height:60vh">${esc(JSON.stringify(rows, null, 2))}</pre>` : table(cols, rows)}`
+        : empty(`No ${title.toLowerCase()} yet.`);
     };
+    const load = async () => {
+      rows = pick(await api('GET', `${CAT}/options`));
+      draw();
+    };
+    $('[data-list]', sp).onclick = e => { if (e.target.closest('button[data-a="json"]')) { raw = !raw; draw(); } };
     $('[data-add]', sp).onclick = safe(async () => {
       const body = {};
       fields.forEach(([n]) => {

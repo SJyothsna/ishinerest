@@ -120,8 +120,11 @@ function wireCascade(root) {
     }
   };
   for (const t of Object.keys(cascades)) if (sel(t)) sel(t).addEventListener('change', safe(cascades[t]));
+  /* A select marked data-archived also lists archived courses, e.g. banks that were uploaded before a course was archived. */
+  const withArchived = sel('offering')?.dataset.archived;
+  const label = o => o.status === 'ARCHIVED' ? `${offeringLabel(o)} — archived ${String(o.offeringId).slice(0, 8)}` : offeringLabel(o);
   const ready = sel('offering')
-    ? offerings().then(list => fill('offering', list.map(o => [o.offeringId, offeringLabel(o)]))).catch(e => notify(e.message, 'err'))
+    ? (withArchived ? allOfferings() : offerings()).then(list => fill('offering', list.map(o => [o.offeringId, label(o)]))).catch(e => notify(e.message, 'err'))
     : Promise.resolve();
   return {
     ready,
@@ -135,7 +138,7 @@ function filterBar(fields, onApply) {
   const el = document.createElement('div');
   el.className = 'filter-bar';
   const ctl = f => {
-    const n = `name="${f.name}" data-type="${f.type}"`;
+    const n = `name="${f.name}" data-type="${f.type}"${f.archived ? ' data-archived="1"' : ''}`;
     if (f.type === 'text') return `<input ${n} placeholder="${esc(f.placeholder || '')}">`;
     if (f.type === 'number') return `<input ${n} type="number" min="${f.min ?? ''}" placeholder="${esc(f.placeholder || '')}">`;
     if (f.type === 'checkbox') return `<label class="inline"><input ${n} type="checkbox"> ${esc(f.hint || '')}</label>`;
@@ -163,10 +166,24 @@ function filterBar(fields, onApply) {
 function listView(panel, { fields = [], load, cols, actions = {}, intro = '', autoLoad = true }) {
   panel.innerHTML = `${intro ? `<p class="intro">${intro}</p>` : ''}<div class="fb"></div><div class="result"></div>`;
   const result = $('.result', panel);
-  let rows = [], page = 0, last = {};
+  let rows = [], page = 0, last = {}, data = null, raw = false;
   const bar = filterBar(fields, () => { page = 0; run(); });
   $('.fb', panel).append(bar.el);
   if (!fields.length) $('.fb', panel).hidden = true;
+
+  /* Draws the loaded records as a table, or as raw JSON when the "View JSON" toggle is on. */
+  function render() {
+    let html = data.summary || '';
+    html += rows.length
+      ? `<div class="count">${data.total ?? rows.length} record(s) ${btn('json', raw ? 'View table' : 'View JSON')}</div>${
+        raw ? `<pre style="max-height:60vh">${esc(JSON.stringify(rows, null, 2))}</pre>` : table(typeof cols === 'function' ? cols(last) : cols, rows)}`
+      : empty('No records match these filters.');
+    if (data.total != null) {
+      const pages = Math.max(Math.ceil(data.total / data.pageSize), 1);
+      html += `<div class="pager">${btn('prev', 'Previous', 0, '', page <= 0)} Page ${page + 1} of ${pages} ${btn('next', 'Next', 0, '', page + 1 >= pages)}</div>`;
+    }
+    result.innerHTML = html;
+  }
 
   async function run() {
     const v = bar.values(); last = v;
@@ -174,17 +191,9 @@ function listView(panel, { fields = [], load, cols, actions = {}, intro = '', au
     if (missing.length) { result.innerHTML = empty(`Choose ${missing.map(f => f.label).join(', ')} to list records.`); return; }
     result.innerHTML = empty('Loading…');
     try {
-      const data = await load(v, page);
+      data = await load(v, page);
       rows = Array.isArray(data) ? data : data.items;
-      let html = data.summary || '';
-      html += rows.length
-        ? `<div class="count">${data.total ?? rows.length} record(s)</div>${table(typeof cols === 'function' ? cols(v) : cols, rows)}`
-        : empty('No records match these filters.');
-      if (data.total != null) {
-        const pages = Math.max(Math.ceil(data.total / data.pageSize), 1);
-        html += `<div class="pager">${btn('prev', 'Previous', 0, '', page <= 0)} Page ${page + 1} of ${pages} ${btn('next', 'Next', 0, '', page + 1 >= pages)}</div>`;
-      }
-      result.innerHTML = html;
+      render();
     } catch (e) { result.innerHTML = `<div class="alert err">${esc(e.message)}</div>`; }
   }
 
@@ -193,6 +202,7 @@ function listView(panel, { fields = [], load, cols, actions = {}, intro = '', au
     const a = b.dataset.a;
     if (a === 'prev') { page--; return run(); }
     if (a === 'next') { page++; return run(); }
+    if (a === 'json') { raw = !raw; return render(); }
     try { await actions[a]?.(rows[+b.dataset.i], { reload: run, values: last, bar }); } catch (err) { notify(err.message, 'err'); }
   });
   if (autoLoad) bar.ready.then(run);
@@ -212,7 +222,7 @@ function subTabs(panel, defs) {
 }
 
 const F = {
-  offering: (required = false) => ({ name: 'offeringId', label: 'Course', type: 'offering', required }),
+  offering: (required = false, archived = false) => ({ name: 'offeringId', label: 'Course', type: 'offering', required, archived }),
   chapter: (required = false) => ({ name: 'chapterId', label: 'Chapter', type: 'chapter', required }),
   section: () => ({ name: 'sectionId', label: 'Subtopic', type: 'section' }),
   objective: () => ({ name: 'objectiveId', label: 'Objective', type: 'objective' }),
@@ -357,22 +367,55 @@ async function openQuestion(id, reload) {
 }
 
 /* Question banks */
-const bankTemplate = {
-  formatVersion: '1.0', sourceType: 'ORIGINAL', questionSet: 1, coverageScope: 'CHAPTER',
-  chapters: [{ code: 'CH1', title: 'Chapter title', topics: [{ code: 'T1', title: 'Topic title', questions: [{
-    externalId: 'Q1', type: 'single', prompt: 'Question text', options: [{ id: 'A', text: 'First' }, { id: 'B', text: 'Second' }],
-    correctAnswer: 'A', explanation: 'Why A is correct', difficulty: 'EASY', sourcePage: 1 }] }] }]
-};
+/*
+ * Sample 2.0 manifest for the selected chapter, subtopic, source type and question set. The subtopic's existing objectives are
+ * included because the validator requires them, and expectedCounts match the questions listed.
+ */
+function bankSample({ chapter, section, objectives, set = 1, sourceType = 'TEXTBOOK' }) {
+  const ch = chapter ?? { code: 'CH1', title: 'Chapter title' };
+  const topic = section ?? { code: 'T1', title: 'Topic title' };
+  const plan = objectives?.length ? objectives : [{ code: `${topic.code}-O1`, title: 'Objective title', required: true }];
+  const target = plan.find(o => o.required) ?? plan[0];
+  const base = `${topic.code}-S${set}`;
+  const page = q => sourceType === 'TEXTBOOK' ? { ...q, sourcePage: 1 } : q;
+  const label = set === 2 ? 'Set 2 variation' : 'Set 1';
+  return {
+    formatVersion: '2.0', sourceType, questionSet: set, coverageScope: 'TOPICS',
+    chapters: [{
+      code: ch.code, title: ch.title,
+      topics: [{
+        code: topic.code, title: topic.title,
+        objectives: plan.map(o => ({ code: o.code, title: o.title, required: !!o.required })),
+        expectedCounts: { EASY: 1, MEDIUM: 1, HARD: 0 },
+        questions: [
+          page({
+            externalId: `${base}-Q1`, objectiveCode: target.code, familyCode: `${target.code}-F1`, type: 'single',
+            prompt: `${label} · ${topic.title}: which statement matches "${target.title}"?`,
+            options: [{ id: 'A', text: 'The correct statement' }, { id: 'B', text: 'A common mistake' }, { id: 'C', text: 'An unrelated statement' }],
+            correctAnswer: 'A', explanation: 'Why A is correct.', difficulty: 'EASY'
+          }),
+          page({
+            externalId: `${base}-Q2`, objectiveCode: target.code, familyCode: `${target.code}-F2`, type: 'multiple',
+            prompt: `${label} · ${topic.title}: select all steps used for "${target.title}".`,
+            options: [{ id: 'A', text: 'First correct step' }, { id: 'B', text: 'A wrong step' }, { id: 'C', text: 'Second correct step' }],
+            correctAnswers: ['A', 'C'], explanation: 'A and C are the steps used.', difficulty: 'MEDIUM'
+          })
+        ]
+      }]
+    }]
+  };
+}
 
 function banks(p) {
   subTabs(p, [
     ['Question banks', sp => listView(sp, {
-      fields: [F.offering(),
+      intro: 'Uploaded question banks only. Questions that were imported another way have no bank here; find them under Questions or Coverage.',
+      fields: [F.offering(false, true),
         { name: 'status', label: 'Status', type: 'select', options: [['REVIEW', 'In review'], ['PUBLISHED', 'Published']] },
         { name: 'questionSet', label: 'Set', type: 'select', options: [['1', 'Set 1'], ['2', 'Set 2']] },
         F.text('Search', 'source or chapter title')],
       load: async v => {
-        const [list, offs] = await Promise.all([api('GET', `${API}/content/question-banks`), offerings()]);
+        const [list, offs] = await Promise.all([api('GET', `${API}/content/question-banks`), allOfferings()]);
         return list.map(b => ({ ...b, course: offs.find(o => o.offeringId === b.offeringId) }))
           .filter(b => (!v.offeringId || b.offeringId === v.offeringId) && (!v.status || b.status === v.status)
             && (!v.questionSet || String(b.questionSet) === v.questionSet)
@@ -380,7 +423,7 @@ function banks(p) {
       },
       cols: [
         { h: 'Status', v: b => badge(b.status, b.status === 'PUBLISHED' ? 'ok' : 'warn') },
-        { h: 'Course', v: b => esc(b.course ? offeringLabel(b.course) : String(b.offeringId).slice(0, 8)) },
+        { h: 'Course', v: b => esc(b.course ? offeringLabel(b.course) + (b.course.status === 'ARCHIVED' ? ' (archived)' : '') : String(b.offeringId).slice(0, 8)) },
         col('Set', 'questionSet'), col('Source', 'sourceTitle'),
         { h: 'Chapters', v: b => esc((b.chapterTitles || []).join(', ')) },
         col('Questions', 'questionCount'), { h: 'Created', v: b => when(b.createdAt) },
@@ -409,16 +452,60 @@ function banks(p) {
         <div class="grid2">
           <div class="fg"><label>Course *</label><select id="bOffering" data-type="offering"><option value="">— Select —</option></select></div>
           <div class="fg"><label>Source *</label><select id="bSource"><option value="">— Select —</option></select></div>
+          <div class="fg"><label>Chapter</label><select id="bChapter" data-type="chapter"><option value="">— First chapter —</option></select></div>
+          <div class="fg"><label>Subtopic</label><select id="bSection" data-type="section"><option value="">— First subtopic —</option></select></div>
+          <div class="fg"><label>Question set</label><select id="bSet"><option value="1">Set 1</option><option value="2">Set 2</option></select></div>
         </div>
         <div class="fg"><label>Manifest JSON *</label><textarea id="bManifest" rows="14" spellcheck="false"></textarea>
-          <div class="hint"><input type="file" id="bFile" accept=".json,application/json" style="width:auto"> or <button class="btn sm" id="bTpl" type="button">Insert template</button></div></div>
+          <div class="hint" id="bCtx"></div>
+          <div class="hint"><input type="file" id="bFile" accept=".json,application/json" style="width:auto"> or <button class="btn sm" id="bTpl" type="button">Insert template</button>
+            The template follows the course, chapter, subtopic, source and set selected above.</div></div>
         <div class="actions"><button class="btn" id="bValidate">Validate</button><button class="btn primary" id="bUpload">Upload for review</button></div>
         <div id="bOut" style="margin-top:12px"></div></div>`;
       wireCascade(sp);
+      let sources = [], autoText = '';
       api('GET', `${API}/content/question-sources`).then(list => {
+        sources = list;
         $('#bSource', sp).innerHTML += list.map(s => `<option value="${esc(s.documentId)}">${esc(s.title)} (${esc(s.sourceType)})</option>`).join('');
-      }).catch(e => notify(e.message, 'err'));
-      $('#bTpl', sp).onclick = () => { $('#bManifest', sp).value = JSON.stringify(bankTemplate, null, 2); };
+      }).then(() => refill(false)).catch(e => notify(e.message, 'err'));
+      /* Builds the sample from the current selection. Unselected chapter or subtopic fall back to the first one of the course. */
+      const sampleFor = async () => {
+        const val = id => $(id, sp).value;
+        const offeringId = val('#bOffering');
+        let chapter = null, section = null, objectives = null;
+        if (offeringId) {
+          const chapters = await chaptersOf(offeringId);
+          chapter = chapters.find(c => c.chapterId === val('#bChapter')) ?? chapters[0] ?? null;
+          if (chapter) {
+            const sections = await sectionsOf(chapter.chapterId);
+            section = sections.find(s => s.sectionId === val('#bSection')) ?? sections[0] ?? null;
+          }
+          if (section) objectives = (await api('GET', `${API}/content/question-bank-objectives`, { query: { offeringId } }))
+            .filter(o => o.sectionId === section.sectionId).map(({ code, title, required }) => ({ code, title, required }));
+        }
+        const source = sources.find(s => s.documentId === val('#bSource'));
+        const sourceType = source?.sourceType ?? 'TEXTBOOK';
+        const set = Number(val('#bSet'));
+        const course = offeringId ? (await offerings()).find(o => o.offeringId === offeringId) : null;
+        /* The upload endpoints reject these cases, so say so before the admin clicks Validate. */
+        const problems = [
+          course && course.status !== 'PUBLISHED' ? 'this course is not published, so banks cannot be validated or uploaded for it yet' : '',
+          source?.offeringId && offeringId && source.offeringId !== offeringId ? 'this source is already linked to another course' : ''
+        ].filter(Boolean);
+        $('#bCtx', sp).textContent = `Template for: ${chapter ? chapter.code + ' › ' + (section?.code ?? 'no subtopic') : 'no course selected'} · Set ${set} · ${sourceType}${
+          problems.length ? ' · Note: ' + problems.join('; ') : ''}`;
+        return bankSample({ chapter, section, objectives, set, sourceType });
+      };
+      /* Refills the box unless the admin has typed their own JSON. */
+      const refill = async force => {
+        if (!force && $('#bManifest', sp).value.trim() && $('#bManifest', sp).value !== autoText) return;
+        autoText = JSON.stringify(await sampleFor(), null, 2);
+        $('#bManifest', sp).value = autoText;
+      };
+      sp.addEventListener('change', safe(e => {
+        if (e.target.matches('#bOffering, #bChapter, #bSection, #bSource, #bSet')) return refill(false);
+      }));
+      $('#bTpl', sp).onclick = safe(() => refill(true));
       $('#bFile', sp).onchange = async e => { const f = e.target.files[0]; if (f) $('#bManifest', sp).value = await f.text(); };
       const payload = () => {
         let manifest;
